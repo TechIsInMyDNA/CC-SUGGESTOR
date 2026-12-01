@@ -165,6 +165,21 @@
         .box-swipe .box-title { color: var(--success); }
         .box-gen .box-title { color: var(--warning); }
 
+        .priority-feed-scroll {
+            max-height: 215px;
+            overflow-y: auto;
+            padding-right: 4px;
+        }
+
+        .priority-feed-scroll::-webkit-scrollbar {
+            width: 4px;
+        }
+
+        .priority-feed-scroll::-webkit-scrollbar-thumb {
+            background: var(--border);
+            border-radius: 4px;
+        }
+
         .priority-item {
             display: flex;
             justify-content: space-between;
@@ -508,15 +523,15 @@
     <div class="priority-grid">
         <div class="priority-box box-due">
             <div class="box-title">🚨 Due in Next 7 Days (Pay First)</div>
-            <div id="dueFeed"></div>
+            <div id="dueFeed" class="priority-feed-scroll"></div>
         </div>
         <div class="priority-box box-swipe">
             <div class="box-title">💳 Best to Use Today (Max Grace Period)</div>
-            <div id="swipeFeed"></div>
+            <div id="swipeFeed" class="priority-feed-scroll"></div>
         </div>
         <div class="priority-box box-gen">
             <div class="box-title">⚡ Bill Generating Soon (Hold Spends)</div>
-            <div id="genFeed"></div>
+            <div id="genFeed" class="priority-feed-scroll"></div>
         </div>
     </div>
 
@@ -743,7 +758,7 @@ function renderPriorityBanners(refDate) {
         `).join('');
     }
 
-    // 2. Best Swipe (Accurate Calendar Grace Period for all cards)
+    // 2. Best Swipe (All safe-to-use cards sorted from Max Grace Period down to decreasing days)
     const bestSwipe = cards
         .map(c => {
             const daysToBill = getDaysUntilTargetDay(c.billDay, refDate);
@@ -754,8 +769,7 @@ function renderPriorityBanners(refDate) {
             return { ...c, totalGraceLeft, buffer, daysToBill };
         })
         .filter(c => c.buffer > 200 && c.daysToBill > 1)
-        .sort((a, b) => b.totalGraceLeft - a.totalGraceLeft || b.buffer - a.buffer)
-        .slice(0, 4);
+        .sort((a, b) => b.totalGraceLeft - a.totalGraceLeft || b.buffer - a.buffer);
 
     const swipeBox = document.getElementById('swipeFeed');
     if (!bestSwipe.length) {
