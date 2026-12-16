@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>CC SUGGESTOR & OPTIMIZER</title>
+    <title>CC SUGGESTOR & CASH LIMIT TRACKER</title>
     <!-- CryptoJS AES-256 Engine -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js"></script>
     <style>
@@ -41,7 +41,7 @@
             background: var(--bg);
             color: var(--text);
             padding: 12px;
-            padding-bottom: 24px;
+            padding-bottom: 28px;
             font-size: 13.5px;
             line-height: 1.4;
         }
@@ -78,6 +78,36 @@
             display: flex;
             align-items: center;
             gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        /* Main Module Switcher Tabs */
+        .module-tabs {
+            display: flex;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 3px;
+            margin-bottom: 14px;
+            gap: 4px;
+        }
+
+        .mod-tab {
+            flex: 1;
+            background: transparent;
+            border: none;
+            color: var(--text-sub);
+            padding: 8px 12px;
+            border-radius: 7px;
+            font-size: 0.82rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .mod-tab.active {
+            background: var(--primary);
+            color: #0b0f19;
         }
 
         .sync-pill {
@@ -386,12 +416,13 @@
             justify-content: space-between;
             align-items: center;
             padding-top: 2px;
+            gap: 6px;
         }
 
         .spend-input-wrap {
             display: flex;
             align-items: center;
-            gap: 6px;
+            gap: 5px;
         }
 
         .spend-input-wrap label {
@@ -406,11 +437,22 @@
             color: #fff;
             padding: 5px 8px;
             border-radius: 6px;
-            width: 90px;
+            width: 118px;
             font-size: 0.84rem;
             font-weight: 700;
             text-align: right;
             outline: none;
+            transition: border-color 0.2s ease;
+        }
+
+        .spend-input-wrap input:focus {
+            border-color: var(--primary);
+        }
+
+        .calc-hint {
+            font-size: 0.66rem;
+            color: var(--text-dim);
+            margin-top: 3px;
         }
 
         .card-tools {
@@ -443,6 +485,76 @@
 
         .meter-fill {
             height: 100%;
+        }
+
+        /* Bank Cash Tracker Specific Styles */
+        .bank-tx-controls {
+            display: flex;
+            gap: 6px;
+            margin-top: 4px;
+            align-items: center;
+        }
+
+        .tx-amt-input {
+            flex: 1;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            color: #fff;
+            padding: 6px 8px;
+            border-radius: 6px;
+            font-size: 0.82rem;
+            font-weight: 700;
+            outline: none;
+            min-width: 80px;
+        }
+
+        .tx-note-input {
+            flex: 1.2;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            color: var(--text-sub);
+            padding: 6px 8px;
+            border-radius: 6px;
+            font-size: 0.78rem;
+            outline: none;
+            min-width: 80px;
+        }
+
+        .btn-tx {
+            border: none;
+            padding: 6px 10px;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            font-weight: 800;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+
+        .btn-depo {
+            background: var(--success);
+            color: #0b0f19;
+        }
+
+        .btn-with {
+            background: var(--warning);
+            color: #0b0f19;
+        }
+
+        .bank-history-list {
+            margin-top: 8px;
+            padding-top: 6px;
+            border-top: 1px dashed var(--border);
+            max-height: 95px;
+            overflow-y: auto;
+            font-size: 0.72rem;
+        }
+
+        .bank-history-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 3px 0;
+            color: var(--text-sub);
         }
 
         .modal-overlay {
@@ -532,8 +644,8 @@
 <div class="container">
     <div class="header">
         <div class="title-group">
-            <h1>CC SUGGESTOR</h1>
-            <p>Smart 30% CIBIL Rotation & Payment Planner</p>
+            <h1>CC SUGGESTOR & CASH TRACKER</h1>
+            <p>Smart 30% CIBIL Rotation & Annual Bank Cash Limit Manager</p>
         </div>
         <div class="header-actions">
             <div class="sync-pill" onclick="fetchCloudData(false)" title="Click to refresh from Cloud">
@@ -544,65 +656,113 @@
         </div>
     </div>
 
-    <!-- Priority Alerts -->
-    <div class="priority-grid">
-        <div class="priority-box box-due">
-            <div class="box-title">🚨 Due in Next 7 Days (Pay First)</div>
-            <div id="dueFeed" class="priority-feed-scroll"></div>
-        </div>
-        <div class="priority-box box-swipe">
-            <div class="box-title">💳 Best to Use Today (Max Grace Period)</div>
-            <div id="swipeFeed" class="priority-feed-scroll"></div>
-        </div>
-        <div class="priority-box box-gen">
-            <div class="box-title">⚡ Bill Generating Soon (Hold Spends)</div>
-            <div id="genFeed" class="priority-feed-scroll"></div>
-        </div>
+    <!-- Module Switcher -->
+    <div class="module-tabs">
+        <button class="mod-tab active" id="tabBtnCards" onclick="switchMainModule('cards')">💳 Credit Cards Optimizer</button>
+        <button class="mod-tab" id="tabBtnBanks" onclick="switchMainModule('banks')">🏦 Bank Cash Deposit Limits</button>
     </div>
 
-    <!-- Summary Metrics -->
-    <div class="metrics-grid">
-        <div class="metric-card">
-            <span>Total Limit</span>
-            <strong id="sumLimit" style="color: var(--primary);">₹0</strong>
+    <!-- ========================================== -->
+    <!-- SECTION 1: CREDIT CARDS OPTIMIZER (INTACT) -->
+    <!-- ========================================== -->
+    <div id="cardsModuleSection">
+        <!-- Priority Alerts -->
+        <div class="priority-grid">
+            <div class="priority-box box-due">
+                <div class="box-title">🚨 Due in Next 7 Days (Pay First)</div>
+                <div id="dueFeed" class="priority-feed-scroll"></div>
+            </div>
+            <div class="priority-box box-swipe">
+                <div class="box-title">💳 Best to Use Today (Max Grace Period)</div>
+                <div id="swipeFeed" class="priority-feed-scroll"></div>
+            </div>
+            <div class="priority-box box-gen">
+                <div class="box-title">⚡ Bill Generating Soon (Hold Spends)</div>
+                <div id="genFeed" class="priority-feed-scroll"></div>
+            </div>
         </div>
-        <div class="metric-card">
-            <span>Safe Cap (30%)</span>
-            <strong id="sumSafe" style="color: var(--success);">₹0</strong>
+
+        <!-- Summary Metrics -->
+        <div class="metrics-grid">
+            <div class="metric-card">
+                <span>Total Limit</span>
+                <strong id="sumLimit" style="color: var(--primary);">₹0</strong>
+            </div>
+            <div class="metric-card">
+                <span>Safe Cap (30%)</span>
+                <strong id="sumSafe" style="color: var(--success);">₹0</strong>
+            </div>
+            <div class="metric-card">
+                <span>Current Spend</span>
+                <strong id="sumSpend" style="color: var(--warning);">₹0</strong>
+            </div>
+            <div class="metric-card">
+                <span>Overall Util</span>
+                <strong id="sumUtil">0%</strong>
+            </div>
         </div>
-        <div class="metric-card">
-            <span>Current Spend</span>
-            <strong id="sumSpend" style="color: var(--warning);">₹0</strong>
+
+        <!-- Partial Search Bar -->
+        <div class="search-bar-wrap">
+            <input type="text" id="cardSearch" class="search-input" placeholder="🔍 Search bank or card name (e.g. HDFC, Swiggy, 1994)..." oninput="onSearchInput()">
         </div>
-        <div class="metric-card">
-            <span>Overall Util</span>
-            <strong id="sumUtil">0%</strong>
+
+        <!-- Controls & Filters -->
+        <div class="controls-row">
+            <div class="filter-scroll">
+                <button class="filter-pill active" onclick="setFilter('all', this)">All</button>
+                <button class="filter-pill" onclick="setFilter('safe-days', this)">🛡️ Safe to Use (Days)</button>
+                <button class="filter-pill" onclick="setFilter('due', this)">⏳ Due Date</button>
+                <button class="filter-pill" onclick="setFilter('bill', this)">⚡ Bill Date</button>
+                <button class="filter-pill" onclick="setFilter('over30', this)">⚠️ Over 30%</button>
+                <button class="filter-pill" onclick="setFilter('rupay', this)">RuPay</button>
+            </div>
+            <button class="btn-add" onclick="openAddCardModal()">+ Add Card</button>
         </div>
+
+        <!-- Main Cards Grid Feed -->
+        <div class="cards-feed" id="cardsGrid"></div>
     </div>
 
-    <!-- Partial Search Bar -->
-    <div class="search-bar-wrap">
-        <input type="text" id="cardSearch" class="search-input" placeholder="🔍 Search bank or card name (e.g. HDFC, Swiggy, 1994)..." oninput="onSearchInput()">
-    </div>
-
-    <!-- Controls & Filters -->
-    <div class="controls-row">
-        <div class="filter-scroll">
-            <button class="filter-pill active" onclick="setFilter('all', this)">All</button>
-            <button class="filter-pill" onclick="setFilter('safe-days', this)">🛡️ Safe to Use (Days)</button>
-            <button class="filter-pill" onclick="setFilter('due', this)">⏳ Due Date</button>
-            <button class="filter-pill" onclick="setFilter('bill', this)">⚡ Bill Date</button>
-            <button class="filter-pill" onclick="setFilter('over30', this)">⚠️ Over 30%</button>
-            <button class="filter-pill" onclick="setFilter('rupay', this)">RuPay</button>
+    <!-- ========================================== -->
+    <!-- SECTION 2: BANK CASH DEPOSIT & WITHDRAWAL  -->
+    <!-- ========================================== -->
+    <div id="banksModuleSection" style="display:none;">
+        <!-- Bank Summary Metrics -->
+        <div class="metrics-grid">
+            <div class="metric-card">
+                <span>Total Annual Deposit Cap</span>
+                <strong id="bSumCap" style="color: var(--primary);">₹0</strong>
+            </div>
+            <div class="metric-card">
+                <span>Total Cash Deposited</span>
+                <strong id="bSumDepo" style="color: var(--warning);">₹0</strong>
+            </div>
+            <div class="metric-card">
+                <span>Remaining Safe Deposit</span>
+                <strong id="bSumRem" style="color: var(--success);">₹0</strong>
+            </div>
+            <div class="metric-card">
+                <span>Total Cash Withdrawn</span>
+                <strong id="bSumWith" style="color: var(--rupay);">₹0</strong>
+            </div>
         </div>
-        <button class="btn-add" onclick="openAddCardModal()">+ Add Card</button>
-    </div>
 
-    <!-- Main Cards Grid Feed -->
-    <div class="cards-feed" id="cardsGrid"></div>
+        <div class="controls-row">
+            <div class="filter-scroll">
+                <button class="filter-pill active" onclick="setBankFilter('all', this)">All Accounts</button>
+                <button class="filter-pill" onclick="setBankFilter('saving', this)">Saving (₹10L Cap)</button>
+                <button class="filter-pill" onclick="setBankFilter('current', this)">Current (₹50L Cap)</button>
+            </div>
+            <button class="btn-add" onclick="openAddBankModal()">+ Add Bank A/c</button>
+        </div>
+
+        <!-- Bank Accounts Feed -->
+        <div class="cards-feed" id="banksGrid"></div>
+    </div>
 </div>
 
-<!-- Add / Edit Modal -->
+<!-- Add / Edit Card Modal -->
 <div class="modal-overlay" id="cardModal">
     <div class="modal-box">
         <h2 id="modalHeader">Card Details</h2>
@@ -648,6 +808,47 @@
         <div class="modal-btn-row">
             <button class="btn-modal btn-modal-cancel" onclick="closeModal()">Cancel</button>
             <button class="btn-modal btn-modal-save" onclick="saveModalEntry()">Save Card</button>
+        </div>
+    </div>
+</div>
+
+<!-- Add / Edit Bank Account Modal -->
+<div class="modal-overlay" id="bankModal">
+    <div class="modal-box">
+        <h2 id="bankModalHeader">Bank Account Details</h2>
+        <input type="hidden" id="fieldBankId">
+
+        <div class="form-group">
+            <label>Bank Name</label>
+            <input type="text" id="bFieldName" placeholder="e.g. HDFC Bank / ICICI Bank">
+        </div>
+        <div class="form-group">
+            <label>Account Holder / Label</label>
+            <input type="text" id="bFieldHolder" placeholder="e.g. Shubham Personal / Shree Ganesh Medicals">
+        </div>
+        <div class="form-group">
+            <label>Account Type</label>
+            <select id="bFieldType" onchange="autoFillBankLimit()">
+                <option value="saving">Saving Account (₹10 Lakh Limit)</option>
+                <option value="current">Current Account (₹50 Lakh Limit)</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label>Annual Cash Deposit Limit (₹)</label>
+            <input type="number" id="bFieldLimit" value="1000000">
+        </div>
+        <div class="form-group">
+            <label>Already Deposited This FY (₹)</label>
+            <input type="number" id="bFieldDeposited" value="0">
+        </div>
+        <div class="form-group">
+            <label>Already Withdrawn This FY (₹)</label>
+            <input type="number" id="bFieldWithdrawn" value="0">
+        </div>
+
+        <div class="modal-btn-row">
+            <button class="btn-modal btn-modal-cancel" onclick="closeBankModal()">Cancel</button>
+            <button class="btn-modal btn-modal-save" onclick="saveBankModalEntry()">Save Account</button>
         </div>
     </div>
 </div>
@@ -704,14 +905,39 @@ const initialCardsData = [
     { id: 22, bank: "SuperCard", name: "SuperCard RuPay", acc: "...SC", type: "RuPay UPI", limit: 10000, current: 0, billDay: 1, dueDay: 15, category: "rupay" }
 ];
 
+const initialBankAccounts = [
+    { id: 101, bankName: "HDFC Bank", holder: "Saving Account", type: "saving", limit: 1000000, deposited: 0, withdrawn: 0, history: [] },
+    { id: 102, bankName: "ICICI Bank", holder: "Current Account", type: "current", limit: 5000000, deposited: 0, withdrawn: 0, history: [] }
+];
+
 let cards = JSON.parse(localStorage.getItem('sgm_cc_dataset')) || initialCardsData;
+let bankAccounts = JSON.parse(localStorage.getItem('sgm_bank_cash_dataset')) || initialBankAccounts;
+
+let activeModule = 'cards';
 let activeFilter = 'all';
+let activeBankFilter = 'all';
 let searchQuery = '';
 let selectedDate = new Date();
 
 /**
+ * SAFE ARITHMETIC EVALUATOR FOR SPEND BOX (e.g., "2000+1500-200")
+ */
+function evaluateSpendExpression(expr, fallbackVal) {
+    const cleaned = String(expr).replace(/[^0-9+\-*/().]/g, '');
+    if (!cleaned) return 0;
+    try {
+        const result = Function('"use strict";return (' + cleaned + ')')();
+        if (typeof result === 'number' && isFinite(result)) {
+            return Math.max(0, Math.round(result * 100) / 100);
+        }
+    } catch (e) {
+        // Ignore invalid intermediate expression
+    }
+    return fallbackVal;
+}
+
+/**
  * CALENDAR-ACCURATE DATE DIFFERENCE ENGINE
- * Accurately handles 28, 29, 30, and 31 days per month
  */
 function getDaysUntilTargetDay(targetDay, refDate) {
     const y = refDate.getFullYear();
@@ -749,8 +975,16 @@ function init() {
     const dd = String(selectedDate.getDate()).padStart(2, '0');
     document.getElementById('datePicker').value = `${yyyy}-${mm}-${dd}`;
     renderAll();
-    // Auto load from data branch silently on startup
     fetchCloudData(true);
+}
+
+function switchMainModule(mod) {
+    activeModule = mod;
+    document.getElementById('cardsModuleSection').style.display = mod === 'cards' ? 'block' : 'none';
+    document.getElementById('banksModuleSection').style.display = mod === 'banks' ? 'block' : 'none';
+    document.getElementById('tabBtnCards').classList.toggle('active', mod === 'cards');
+    document.getElementById('tabBtnBanks').classList.toggle('active', mod === 'banks');
+    if (mod === 'banks') renderBanksFeed();
 }
 
 function onDateSelected() {
@@ -770,6 +1004,7 @@ function onSearchInput() {
 function renderAll() {
     renderPriorityBanners(selectedDate);
     renderCardsFeed(selectedDate);
+    renderBanksFeed();
 }
 
 function renderPriorityBanners(refDate) {
@@ -848,8 +1083,6 @@ function renderCardsFeed(refDate) {
     const feed = document.getElementById('cardsGrid');
     feed.innerHTML = '';
 
-    let totalLimit = 0, totalSafe = 0, totalSpend = 0;
-
     let list = cards.map(c => {
         const util = c.limit > 0 ? (c.current / c.limit) * 100 : 0;
         const dueDays = getDaysUntilTargetDay(c.dueDay, refDate);
@@ -881,10 +1114,7 @@ function renderCardsFeed(refDate) {
     }
 
     list.forEach(c => {
-        totalLimit += c.limit;
         const safe30 = Math.round(c.limit * 0.30);
-        totalSafe += safe30;
-        totalSpend += c.current;
 
         let uBadge = "b-success";
         let uFill = "var(--success)";
@@ -924,9 +1154,14 @@ function renderCardsFeed(refDate) {
             </div>
 
             <div class="card-spend-row">
-                <div class="spend-input-wrap">
-                    <label>Spend:</label>
-                    <input type="number" value="${c.current}" oninput="triggerLiveSpendUpdate(${c.id}, this.value)">
+                <div>
+                    <div class="spend-input-wrap">
+                        <label>Spend:</label>
+                        <input type="text" inputmode="decimal" value="${c.current}" 
+                            onkeydown="if(event.key==='Enter'){this.blur();}" 
+                            onblur="commitSpendCalc(${c.id}, this)">
+                    </div>
+                    <div class="calc-hint">Tip: Type +500 or -200 & press Enter</div>
                 </div>
                 <div style="display:flex; align-items:center; gap:6px;">
                     ${activeFilter !== 'safe-days' && c.util < 30 ? `<span class="badge b-primary">~${c.graceDays}d Free</span>` : ''}
@@ -941,7 +1176,7 @@ function renderCardsFeed(refDate) {
         feed.appendChild(tile);
     });
 
-    // Calculate global summary metrics across all cards regardless of active filter
+    // Global summary metrics across all cards
     let globalLimit = 0, globalSafe = 0, globalSpend = 0;
     cards.forEach(c => {
         globalLimit += c.limit;
@@ -959,30 +1194,39 @@ function renderCardsFeed(refDate) {
     uBox.style.color = totalUtil > 30 ? 'var(--danger)' : 'var(--success)';
 }
 
-function triggerLiveSpendUpdate(id, val) {
+function commitSpendCalc(id, inputEl) {
     const card = cards.find(c => c.id === id);
-    if (card) {
-        card.current = parseFloat(val) || 0;
-        localStorage.setItem('sgm_cc_dataset', JSON.stringify(cards));
-        renderPriorityBanners(selectedDate);
-        
-        // Debounce automatic cloud push (waits 1.2s after user finishes typing)
-        updateStatus('busy', 'Saving...');
-        clearTimeout(liveSyncTimer);
-        liveSyncTimer = setTimeout(() => {
-            pushEncryptedDataToCloud();
-        }, 1200);
+    if (!card) return;
+
+    const newVal = evaluateSpendExpression(inputEl.value, card.current);
+    inputEl.value = newVal;
+
+    if (newVal !== card.current) {
+        card.current = newVal;
+        saveLocalAndTriggerCloud();
     }
+}
+
+function saveLocalAndTriggerCloud() {
+    localStorage.setItem('sgm_cc_dataset', JSON.stringify(cards));
+    localStorage.setItem('sgm_bank_cash_dataset', JSON.stringify(bankAccounts));
+    renderAll();
+
+    updateStatus('busy', 'Saving...');
+    clearTimeout(liveSyncTimer);
+    liveSyncTimer = setTimeout(() => {
+        pushEncryptedDataToCloud();
+    }, 900);
 }
 
 function setFilter(filter, el) {
     activeFilter = filter;
-    document.querySelectorAll('.filter-pill').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('#cardsModuleSection .filter-pill').forEach(b => b.classList.remove('active'));
     el.classList.add('active');
     renderCardsFeed(selectedDate);
 }
 
-/* Modal Functions */
+/* Card Modal Functions */
 function openAddCardModal() {
     document.getElementById('modalHeader').innerText = 'Add New Card';
     document.getElementById('fieldCardId').value = '';
@@ -1051,17 +1295,215 @@ function saveModalEntry() {
     }
 
     closeModal();
-    localStorage.setItem('sgm_cc_dataset', JSON.stringify(cards));
-    renderAll();
-    pushEncryptedDataToCloud();
+    saveLocalAndTriggerCloud();
 }
 
 function deleteCard(id) {
     if (confirm("Delete this card?")) {
         cards = cards.filter(c => c.id !== id);
-        localStorage.setItem('sgm_cc_dataset', JSON.stringify(cards));
-        renderAll();
-        pushEncryptedDataToCloud();
+        saveLocalAndTriggerCloud();
+    }
+}
+
+/**
+ * ==========================================
+ * BANK CASH DEPOSIT & WITHDRAWAL MODULE
+ * ==========================================
+ */
+function setBankFilter(filter, el) {
+    activeBankFilter = filter;
+    document.querySelectorAll('#banksModuleSection .filter-pill').forEach(b => b.classList.remove('active'));
+    el.classList.add('active');
+    renderBanksFeed();
+}
+
+function renderBanksFeed() {
+    const feed = document.getElementById('banksGrid');
+    if (!feed) return;
+    feed.innerHTML = '';
+
+    let list = bankAccounts;
+    if (activeBankFilter !== 'all') {
+        list = list.filter(b => b.type === activeBankFilter);
+    }
+
+    list.forEach(b => {
+        const remaining = b.limit - b.deposited;
+        const pct = b.limit > 0 ? (b.deposited / b.limit) * 100 : 0;
+        const netCashFlow = b.deposited - b.withdrawn;
+
+        let badgeClass = "b-success";
+        let fillCol = "var(--success)";
+        if (pct >= 75 && pct < 95) { badgeClass = "b-warning"; fillCol = "var(--warning)"; }
+        else if (pct >= 95) { badgeClass = "b-danger"; fillCol = "var(--danger)"; }
+
+        const typeLabel = b.type === 'current' ? 'Current A/c (₹50L)' : 'Saving A/c (₹10L)';
+        const historyHtml = (b.history || []).slice(0, 5).map(h => `
+            <div class="bank-history-item">
+                <span>${h.type === 'depo' ? '🟢 Depo' : '🟠 With'}: <strong>₹${h.amount.toLocaleString('en-IN')}</strong> ${h.note ? '(' + h.note + ')' : ''}</span>
+                <span>${h.date}</span>
+            </div>
+        `).join('');
+
+        const tile = document.createElement('div');
+        tile.className = 'card-tile';
+        tile.innerHTML = `
+            <div class="card-tile-top">
+                <div>
+                    <div class="card-name">${b.bankName}</div>
+                    <div class="card-meta">${b.holder} • ${typeLabel}</div>
+                </div>
+                <div style="display:flex; align-items:center; gap:5px;">
+                    <span class="badge ${badgeClass}">${pct.toFixed(1)}% Used</span>
+                    <button class="tool-btn" onclick="openEditBankModal(${b.id})">✏️</button>
+                    <button class="tool-btn" style="color:var(--danger);" onclick="deleteBankAccount(${b.id})">🗑️</button>
+                </div>
+            </div>
+
+            <div class="card-stats-grid">
+                <div class="stat-col">
+                    <span>Annual Cap / Remaining</span>
+                    <strong>₹${b.limit.toLocaleString('en-IN')} <span style="color:${remaining >= 0 ? 'var(--success)' : 'var(--danger)'}">/ ₹${remaining.toLocaleString('en-IN')}</span></strong>
+                </div>
+                <div class="stat-col">
+                    <span>Deposited / Withdrawn</span>
+                    <strong><span style="color:var(--warning)">₹${b.deposited.toLocaleString('en-IN')}</span> / <span style="color:var(--rupay)">₹${b.withdrawn.toLocaleString('en-IN')}</span></strong>
+                </div>
+            </div>
+
+            <div class="bank-tx-controls">
+                <input type="number" id="txAmt_${b.id}" class="tx-amt-input" placeholder="Amount ₹">
+                <input type="text" id="txNote_${b.id}" class="tx-note-input" placeholder="Note (opt)">
+                <button class="btn-tx btn-depo" onclick="recordBankTx(${b.id}, 'depo')">+ Depo</button>
+                <button class="btn-tx btn-with" onclick="recordBankTx(${b.id}, 'with')">- With</button>
+            </div>
+
+            <div class="meter-bar">
+                <div class="meter-fill" style="width: ${Math.min(pct, 100)}%; background: ${fillCol};"></div>
+            </div>
+
+            ${historyHtml ? `<div class="bank-history-list">${historyHtml}</div>` : ''}
+        `;
+        feed.appendChild(tile);
+    });
+
+    // Global Bank Cash Summary
+    let totalCap = 0, totalDepo = 0, totalWith = 0;
+    bankAccounts.forEach(b => {
+        totalCap += b.limit;
+        totalDepo += b.deposited;
+        totalWith += b.withdrawn;
+    });
+
+    document.getElementById('bSumCap').innerText = '₹' + totalCap.toLocaleString('en-IN');
+    document.getElementById('bSumDepo').innerText = '₹' + totalDepo.toLocaleString('en-IN');
+    document.getElementById('bSumRem').innerText = '₹' + (totalCap - totalDepo).toLocaleString('en-IN');
+    document.getElementById('bSumWith').innerText = '₹' + totalWith.toLocaleString('en-IN');
+}
+
+function recordBankTx(bankId, txType) {
+    const amtInput = document.getElementById(`txAmt_${bankId}`);
+    const noteInput = document.getElementById(`txNote_${bankId}`);
+    const amt = parseFloat(amtInput.value) || 0;
+    if (amt <= 0) {
+        alert("Please enter a valid amount.");
+        return;
+    }
+
+    const bank = bankAccounts.find(b => b.id === bankId);
+    if (!bank) return;
+
+    if (txType === 'depo') {
+        bank.deposited += amt;
+    } else {
+        bank.withdrawn += amt;
+    }
+
+    if (!bank.history) bank.history = [];
+    const todayStr = new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short' });
+    bank.history.unshift({
+        type: txType,
+        amount: amt,
+        note: noteInput.value.trim(),
+        date: todayStr
+    });
+
+    amtInput.value = '';
+    noteInput.value = '';
+    saveLocalAndTriggerCloud();
+}
+
+function autoFillBankLimit() {
+    const t = document.getElementById('bFieldType').value;
+    document.getElementById('bFieldLimit').value = t === 'current' ? 5000000 : 1000000;
+}
+
+function openAddBankModal() {
+    document.getElementById('bankModalHeader').innerText = 'Add Bank Account';
+    document.getElementById('fieldBankId').value = '';
+    document.getElementById('bFieldName').value = '';
+    document.getElementById('bFieldHolder').value = '';
+    document.getElementById('bFieldType').value = 'saving';
+    document.getElementById('bFieldLimit').value = 1000000;
+    document.getElementById('bFieldDeposited').value = 0;
+    document.getElementById('bFieldWithdrawn').value = 0;
+    document.getElementById('bankModal').style.display = 'flex';
+}
+
+function openEditBankModal(id) {
+    const bank = bankAccounts.find(b => b.id === id);
+    if (!bank) return;
+
+    document.getElementById('bankModalHeader').innerText = 'Edit Bank Account';
+    document.getElementById('fieldBankId').value = bank.id;
+    document.getElementById('bFieldName').value = bank.bankName;
+    document.getElementById('bFieldHolder').value = bank.holder;
+    document.getElementById('bFieldType').value = bank.type;
+    document.getElementById('bFieldLimit').value = bank.limit;
+    document.getElementById('bFieldDeposited').value = bank.deposited;
+    document.getElementById('bFieldWithdrawn').value = bank.withdrawn;
+    document.getElementById('bankModal').style.display = 'flex';
+}
+
+function closeBankModal() {
+    document.getElementById('bankModal').style.display = 'none';
+}
+
+function saveBankModalEntry() {
+    const editId = document.getElementById('fieldBankId').value;
+    const bankName = document.getElementById('bFieldName').value.trim() || 'Bank Account';
+    const holder = document.getElementById('bFieldHolder').value.trim() || 'Account';
+    const type = document.getElementById('bFieldType').value;
+    const limit = parseFloat(document.getElementById('bFieldLimit').value) || (type === 'current' ? 5000000 : 1000000);
+    const deposited = parseFloat(document.getElementById('bFieldDeposited').value) || 0;
+    const withdrawn = parseFloat(document.getElementById('bFieldWithdrawn').value) || 0;
+
+    if (editId) {
+        const bank = bankAccounts.find(b => b.id == editId);
+        if (bank) {
+            bank.bankName = bankName;
+            bank.holder = holder;
+            bank.type = type;
+            bank.limit = limit;
+            bank.deposited = deposited;
+            bank.withdrawn = withdrawn;
+        }
+    } else {
+        bankAccounts.push({
+            id: Date.now(),
+            bankName, holder, type, limit, deposited, withdrawn,
+            history: []
+        });
+    }
+
+    closeBankModal();
+    saveLocalAndTriggerCloud();
+}
+
+function deleteBankAccount(id) {
+    if (confirm("Delete this bank account tracker?")) {
+        bankAccounts = bankAccounts.filter(b => b.id !== id);
+        saveLocalAndTriggerCloud();
     }
 }
 
@@ -1083,18 +1525,15 @@ function fromBase64Utf8(str) {
     return decodeURIComponent(Array.prototype.map.call(atob(str.replace(/\s/g, '')), (c) => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2)).join(''));
 }
 
-// Automatically creates the data-storage branch from baseBranch if it doesn't exist
 async function ensureDataBranchExists(token) {
     const apiBase = `https://api.github.com/repos/${GITHUB_REPO.owner}/${GITHUB_REPO.repo}`;
     
-    // Check if dataBranch already exists
     const checkRes = await fetch(`${apiBase}/git/ref/heads/${GITHUB_REPO.dataBranch}`, {
         headers: { 'Authorization': `Bearer ${token}` }
     });
     
     if (checkRes.ok) return true;
 
-    // If not found, get SHA of baseBranch
     const baseRefRes = await fetch(`${apiBase}/git/ref/heads/${GITHUB_REPO.baseBranch}`, {
         headers: { 'Authorization': `Bearer ${token}` }
     });
@@ -1104,7 +1543,6 @@ async function ensureDataBranchExists(token) {
     const baseData = await baseRefRes.json();
     const baseSha = baseData.object.sha;
 
-    // Create the new branch from baseBranch SHA
     const createRes = await fetch(`${apiBase}/git/refs`, {
         method: 'POST',
         headers: {
@@ -1142,7 +1580,13 @@ async function pushEncryptedDataToCloud() {
         const token = getAuthHeader();
         await ensureDataBranchExists(token);
 
-        const rawJson = JSON.stringify(cards);
+        // Store both cards and bankAccounts together securely
+        const combinedData = {
+            cards: cards,
+            bankAccounts: bankAccounts
+        };
+
+        const rawJson = JSON.stringify(combinedData);
         const cipherText = CryptoJS.AES.encrypt(rawJson, INTERNAL_AES_PASSPHRASE).toString();
 
         const fileDoc = JSON.stringify({
@@ -1152,7 +1596,6 @@ async function pushEncryptedDataToCloud() {
 
         const url = `https://api.github.com/repos/${GITHUB_REPO.owner}/${GITHUB_REPO.repo}/contents/${GITHUB_REPO.file}?ref=${GITHUB_REPO.dataBranch}`;
 
-        // Get latest SHA from dataBranch to prevent 409 conflict
         fileSha = await getLatestShaFromGitHub(token, url);
 
         const body = {
@@ -1190,11 +1633,9 @@ async function fetchCloudData(silent = false) {
     try {
         const token = getAuthHeader();
         
-        // Try fetching from dataBranch first
         let url = `https://api.github.com/repos/${GITHUB_REPO.owner}/${GITHUB_REPO.repo}/contents/${GITHUB_REPO.file}?ref=${GITHUB_REPO.dataBranch}&_t=${Date.now()}`;
         let res = await fetch(url, { headers: { 'Authorization': `Bearer ${token}` } });
 
-        // Fallback to baseBranch if dataBranch hasn't pushed yet
         if (!res.ok) {
             url = `https://api.github.com/repos/${GITHUB_REPO.owner}/${GITHUB_REPO.repo}/contents/${GITHUB_REPO.file}?ref=${GITHUB_REPO.baseBranch}&_t=${Date.now()}`;
             res = await fetch(url, { headers: { 'Authorization': `Bearer ${token}` } });
@@ -1211,8 +1652,18 @@ async function fetchCloudData(silent = false) {
             const bytes = CryptoJS.AES.decrypt(parsed.payload, INTERNAL_AES_PASSPHRASE);
             const decrypted = bytes.toString(CryptoJS.enc.Utf8);
             if (decrypted) {
-                cards = JSON.parse(decrypted);
+                const parsedDecrypted = JSON.parse(decrypted);
+                
+                // Backward-compatible: supports both legacy array format and new combined object format
+                if (Array.isArray(parsedDecrypted)) {
+                    cards = parsedDecrypted;
+                } else if (parsedDecrypted && typeof parsedDecrypted === 'object') {
+                    if (Array.isArray(parsedDecrypted.cards)) cards = parsedDecrypted.cards;
+                    if (Array.isArray(parsedDecrypted.bankAccounts)) bankAccounts = parsedDecrypted.bankAccounts;
+                }
+
                 localStorage.setItem('sgm_cc_dataset', JSON.stringify(cards));
+                localStorage.setItem('sgm_bank_cash_dataset', JSON.stringify(bankAccounts));
                 renderAll();
                 updateStatus('synced', 'Live Synced');
                 return;
