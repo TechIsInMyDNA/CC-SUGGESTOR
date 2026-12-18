@@ -417,6 +417,7 @@
             align-items: center;
             padding-top: 2px;
             gap: 6px;
+            flex-wrap: wrap;
         }
 
         .spend-input-wrap {
@@ -437,7 +438,7 @@
             color: #fff;
             padding: 5px 8px;
             border-radius: 6px;
-            width: 118px;
+            width: 108px;
             font-size: 0.84rem;
             font-weight: 700;
             text-align: right;
@@ -447,6 +448,28 @@
 
         .spend-input-wrap input:focus {
             border-color: var(--primary);
+        }
+
+        .calc-op-btn {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            color: var(--primary);
+            font-weight: 800;
+            font-size: 0.9rem;
+            width: 26px;
+            height: 26px;
+            border-radius: 6px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            line-height: 1;
+            transition: background 0.15s ease;
+        }
+
+        .calc-op-btn:active {
+            background: var(--primary);
+            color: #0b0f19;
         }
 
         .calc-hint {
@@ -937,6 +960,25 @@ function evaluateSpendExpression(expr, fallbackVal) {
 }
 
 /**
+ * QUICK + / - OPERATOR HELPER FOR MOBILE
+ */
+function appendCalcOp(id, op) {
+    const input = document.getElementById(`spendInput_${id}`);
+    if (!input) return;
+    const val = input.value.trim();
+    if (val === '') {
+        input.value = '0' + op;
+    } else if (/[+\-*/]$/.test(val)) {
+        input.value = val.slice(0, -1) + op;
+    } else {
+        input.value = val + op;
+    }
+    input.focus();
+    const len = input.value.length;
+    input.setSelectionRange(len, len);
+}
+
+/**
  * CALENDAR-ACCURATE DATE DIFFERENCE ENGINE
  */
 function getDaysUntilTargetDay(targetDay, refDate) {
@@ -1157,11 +1199,13 @@ function renderCardsFeed(refDate) {
                 <div>
                     <div class="spend-input-wrap">
                         <label>Spend:</label>
-                        <input type="text" inputmode="decimal" value="${c.current}" 
+                        <input type="text" id="spendInput_${c.id}" inputmode="text" value="${c.current}" 
                             onkeydown="if(event.key==='Enter'){this.blur();}" 
                             onblur="commitSpendCalc(${c.id}, this)">
+                        <button type="button" class="calc-op-btn" onclick="appendCalcOp(${c.id}, '+')" title="Add">+</button>
+                        <button type="button" class="calc-op-btn" onclick="appendCalcOp(${c.id}, '-')" title="Subtract">−</button>
                     </div>
-                    <div class="calc-hint">Tip: Type +500 or -200 & press Enter</div>
+                    <div class="calc-hint">Tap + / − & type amount, then Enter</div>
                 </div>
                 <div style="display:flex; align-items:center; gap:6px;">
                     ${activeFilter !== 'safe-days' && c.util < 30 ? `<span class="badge b-primary">~${c.graceDays}d Free</span>` : ''}
@@ -1330,7 +1374,6 @@ function renderBanksFeed() {
     list.forEach(b => {
         const remaining = b.limit - b.deposited;
         const pct = b.limit > 0 ? (b.deposited / b.limit) * 100 : 0;
-        const netCashFlow = b.deposited - b.withdrawn;
 
         let badgeClass = "b-success";
         let fillCol = "var(--success)";
